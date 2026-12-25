@@ -2,16 +2,19 @@ import { useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
+  Cloud,
   FileVideo,
   Fingerprint,
+  HardDrive,
   Heart,
+  Link2,
   Loader2,
   RefreshCw,
   ShieldCheck,
   Upload,
 } from 'lucide-react';
 import type { MovieComparisonResult, MovieMetadata, ParticipantState, Role } from '../../shared/protocol';
-import { inspectMovieFile, type MovieInspectionResult } from '../lib/fileHash';
+import { inspectMovieFile, inspectStreamUrl, type MovieInspectionResult } from '../lib/fileHash';
 import { formatBytes, formatTime, shortenHash } from '../lib/format';
 
 interface MovieSelectorProps {
@@ -36,10 +39,32 @@ export function MovieSelector({
   onToggleReady,
 }: MovieSelectorProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [mode, setMode] = useState<'url' | 'local'>('url');
+  const [urlInput, setUrlInput] = useState('');
+  const [loadingUrl, setLoadingUrl] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [hashing, setHashing] = useState(false);
   const [hashProgress, setHashProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
+
+  const handleLoadUrl = async (targetUrl?: string) => {
+    const raw = (targetUrl ?? urlInput).trim();
+    if (!raw) return;
+    setError(null);
+    setLoadingUrl(true);
+    try {
+      const inspected = await inspectStreamUrl(raw);
+      onMovieSelected(inspected);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not load that video URL. Make sure it is a direct MP4/WebM link with public or signed read access.',
+      );
+    } finally {
+      setLoadingUrl(false);
+    }
+  };
 
   const handleFile = async (file: File) => {
     setError(null);
@@ -85,52 +110,136 @@ export function MovieSelector({
         onChange={onFileInput}
       />
 
-      {/* File Selection Area */}
+      {/* File / Cloud Stream Selection Area */}
       {!selectedMovie ? (
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
-          onClick={() => !hashing && fileInputRef.current?.click()}
-          className={`cinema-card group relative flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed px-6 py-14 text-center transition-all duration-200 ${
-            dragging
-              ? 'border-[#EC4899] bg-[#EC4899]/10'
-              : 'border-white/15 hover:border-[#A78BFA]/60 hover:bg-white/[0.02]'
-          }`}
-        >
-          {hashing ? (
-            <div className="flex flex-col items-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#A78BFA]/15">
-                <Loader2 className="h-7 w-7 animate-spin text-[#A78BFA]" />
+        <div className="space-y-4">
+          {/* Source Mode Tabs */}
+          <div className="inline-flex rounded-2xl border border-white/10 bg-[#141421]/80 p-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMode('url');
+                setError(null);
+              }}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium transition-colors ${
+                mode === 'url'
+                  ? 'bg-gradient-to-r from-[#A78BFA]/25 to-[#EC4899]/25 text-white shadow-sm'
+                  : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              <Cloud className="h-3.5 w-3.5" />
+              <span>Cloud Stream (R2 / MP4 URL)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('local');
+                setError(null);
+              }}
+              className={`inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium transition-colors ${
+                mode === 'local'
+                  ? 'bg-gradient-to-r from-[#A78BFA]/25 to-[#EC4899]/25 text-white shadow-sm'
+                  : 'text-[#A1A1AA] hover:text-white'
+              }`}
+            >
+              <HardDrive className="h-3.5 w-3.5" />
+              <span>Local File</span>
+            </button>
+          </div>
+
+          {mode === 'url' ? (
+            <div className="cinema-card rounded-3xl p-6 sm:p-8">
+              <div className="flex items-start gap-3.5">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A78BFA]/25 to-[#EC4899]/25 text-[#DDD6FE]">
+                  <Link2 className="h-5 w-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-white">Stream from Cloudflare R2 or direct link</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
+                    Upload your MP4 once to Cloudflare R2 (free 10 GB, zero egress fees) and paste the direct HTTPS link here.{' '}
+                    <span className="text-white/90">{partnerName}</span> will get a one-click button to load the exact same stream.
+                  </p>
+                </div>
               </div>
-              <h3 className="mt-4 text-base font-semibold text-white">Verifying movie fingerprint...</h3>
-              <p className="mt-1 text-xs text-[#A1A1AA]">
-                Computing local SHA-256 fingerprint. Your file never leaves your laptop.
-              </p>
-              <div className="mt-4 h-1.5 w-60 overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#A78BFA] to-[#EC4899] transition-all duration-200"
-                  style={{ width: `${Math.max(8, hashProgress)}%` }}
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleLoadUrl();
+                }}
+                className="mt-5 flex flex-col gap-3 sm:flex-row"
+              >
+                <input
+                  type="url"
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  placeholder="https://pub-xxxx.r2.dev/our-movie.mp4"
+                  disabled={loadingUrl}
+                  className="w-full flex-1 rounded-xl border border-white/10 bg-[#09090F]/80 px-4 py-3 text-sm text-white placeholder-[#A1A1AA]/50 outline-none transition-colors focus:border-[#A78BFA]/60"
                 />
-              </div>
+                <button
+                  type="submit"
+                  disabled={loadingUrl || !urlInput.trim()}
+                  className="cinema-btn-primary inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {loadingUrl ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Loading...</span>
+                    </>
+                  ) : (
+                    <span>Load Movie</span>
+                  )}
+                </button>
+              </form>
             </div>
           ) : (
-            <>
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A78BFA]/20 to-[#EC4899]/20 text-[#DDD6FE] transition-transform group-hover:scale-105">
-                <Upload className="h-6 w-6" />
-              </div>
-              <h3 className="mt-4 text-lg font-semibold text-white">Choose tonight&apos;s movie</h3>
-              <p className="mt-1.5 max-w-md text-sm text-[#A1A1AA]">
-                Drag and drop your movie file here, or click to browse. MP4 (H.264 + AAC) gives the smoothest browser playback.
-              </p>
-              <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs text-[#A1A1AA]">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
-                <span>Stays 100% on your device &middot; Never uploaded</span>
-              </div>
-            </>
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={onDrop}
+              onClick={() => !hashing && fileInputRef.current?.click()}
+              className={`cinema-card group relative flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed px-6 py-14 text-center transition-all duration-200 ${
+                dragging
+                  ? 'border-[#EC4899] bg-[#EC4899]/10'
+                  : 'border-white/15 hover:border-[#A78BFA]/60 hover:bg-white/[0.02]'
+              }`}
+            >
+              {hashing ? (
+                <div className="flex flex-col items-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#A78BFA]/15">
+                    <Loader2 className="h-7 w-7 animate-spin text-[#A78BFA]" />
+                  </div>
+                  <h3 className="mt-4 text-base font-semibold text-white">Verifying movie fingerprint...</h3>
+                  <p className="mt-1 text-xs text-[#A1A1AA]">
+                    Computing local SHA-256 fingerprint. Your file never leaves your laptop.
+                  </p>
+                  <div className="mt-4 h-1.5 w-60 overflow-hidden rounded-full bg-white/10">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#A78BFA] to-[#EC4899] transition-all duration-200"
+                      style={{ width: `${Math.max(8, hashProgress)}%` }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#A78BFA]/20 to-[#EC4899]/20 text-[#DDD6FE] transition-transform group-hover:scale-105">
+                    <Upload className="h-6 w-6" />
+                  </div>
+                  <h3 className="mt-4 text-lg font-semibold text-white">Choose tonight&apos;s movie</h3>
+                  <p className="mt-1.5 max-w-md text-sm text-[#A1A1AA]">
+                    Drag and drop your movie file here, or click to browse. MP4 (H.264 + AAC) gives the smoothest browser playback.
+                  </p>
+                  <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs text-[#A1A1AA]">
+                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>Stays 100% on your device &middot; Never uploaded</span>
+                  </div>
+                </>
+              )}
+            </div>
           )}
         </div>
       ) : (
@@ -148,18 +257,26 @@ export function MovieSelector({
                   {selectedMovie.metadata.name}
                 </h3>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#A1A1AA]">
-                  <span>{formatBytes(selectedMovie.metadata.size)}</span>
+                  {selectedMovie.metadata.sourceType === 'url' ? (
+                    <span className="inline-flex items-center gap-1 text-[#DDD6FE]">
+                      <Cloud className="h-3 w-3" /> Cloud Stream
+                    </span>
+                  ) : (
+                    <span>{formatBytes(selectedMovie.metadata.size)}</span>
+                  )}
                   <span>{formatTime(selectedMovie.metadata.duration)}</span>
                   {selectedMovie.metadata.videoWidth && selectedMovie.metadata.videoHeight ? (
                     <span>
                       {selectedMovie.metadata.videoWidth}&times;{selectedMovie.metadata.videoHeight}
                     </span>
                   ) : null}
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#A1A1AA]/90">
-                    <Fingerprint className="h-3 w-3 text-[#EC4899]" />
-                    {shortenHash(selectedMovie.metadata.sha256)}
-                    {selectedMovie.metadata.hashMode === 'sampled' ? ' (fast)' : ''}
-                  </span>
+                  {selectedMovie.metadata.sourceType !== 'url' && (
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#A1A1AA]/90">
+                      <Fingerprint className="h-3 w-3 text-[#EC4899]" />
+                      {shortenHash(selectedMovie.metadata.sha256)}
+                      {selectedMovie.metadata.hashMode === 'sampled' ? ' (fast)' : ''}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -210,18 +327,45 @@ export function MovieSelector({
         </div>
       )}
 
-      {/* Partner movie prompt when partner chose a file and you haven't yet */}
+      {/* Partner movie prompt when partner chose a file or cloud stream and you haven't yet */}
       {!me.movie && partner?.movie && (
-        <div className="rounded-2xl border border-[#A78BFA]/30 bg-[#A78BFA]/10 p-4">
-          <p className="text-xs font-semibold text-[#DDD6FE]">
-            {partnerName} already selected tonight&apos;s movie:
-          </p>
-          <p className="mt-1 break-all text-sm font-medium text-white">
-            {partner.movie.name}
-          </p>
-          <p className="mt-1 text-xs text-[#A1A1AA]">
-            {formatBytes(partner.movie.size)} &middot; {formatTime(partner.movie.duration)} &mdash; Choose the same file on your device above to verify &amp; watch together.
-          </p>
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#A78BFA]/30 bg-[#A78BFA]/10 p-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs font-semibold text-[#DDD6FE]">
+              {partnerName} already selected tonight&apos;s movie:
+            </p>
+            <p className="mt-1 break-all text-sm font-medium text-white">
+              {partner.movie.name}
+            </p>
+            <p className="mt-1 text-xs text-[#A1A1AA]">
+              {partner.movie.sourceType === 'url'
+                ? `${formatTime(partner.movie.duration)} · Cloud stream ready — click to load the same movie.`
+                : `${formatBytes(partner.movie.size)} · ${formatTime(partner.movie.duration)} — Choose the same file on your device above.`}
+            </p>
+          </div>
+          {partner.movie.sourceType === 'url' && partner.movie.streamUrl && (
+            <button
+              type="button"
+              disabled={loadingUrl}
+              onClick={() => {
+                setUrlInput(partner.movie!.streamUrl!);
+                void handleLoadUrl(partner.movie!.streamUrl!);
+              }}
+              className="cinema-btn-primary inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              {loadingUrl ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Loading...</span>
+                </>
+              ) : (
+                <>
+                  <Cloud className="h-3.5 w-3.5" />
+                  <span>Load {partnerName}&apos;s Stream</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
       )}
 

@@ -191,6 +191,7 @@ export async function inspectMovieFile(
         duration: Number(duration.toFixed(2)),
         sha256,
         hashMode,
+        sourceType: 'local',
         mimeType: file.type || 'video/mp4',
         videoWidth: width || undefined,
         videoHeight: height || undefined,
@@ -203,4 +204,51 @@ export async function inspectMovieFile(
     URL.revokeObjectURL(objectUrl);
     throw err;
   }
+}
+
+export async function inspectStreamUrl(rawUrl: string): Promise<MovieInspectionResult> {
+  const trimmed = rawUrl.trim();
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error('Please paste a valid https:// video URL (for example, your Cloudflare R2 link).');
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('Stream URL must start with https:// or http://.');
+  }
+
+  const { duration, width, height } = await readVideoMetadata(trimmed);
+  const pathPart = decodeURIComponent(parsed.pathname.split('/').filter(Boolean).pop() ?? 'Cloud Movie');
+  const fileName = pathPart.length > 0 ? pathPart : 'Cloud Movie';
+
+  // Deterministic URL digest using Web Crypto
+  const hashBytes = await window.crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(trimmed),
+  );
+  const sha256 = bufferToHex(hashBytes);
+
+  const hasVideoTrack = width > 0 && height > 0;
+
+  return {
+    metadata: {
+      name: fileName,
+      size: 0,
+      duration: Number(duration.toFixed(2)),
+      sha256,
+      hashMode: 'url',
+      sourceType: 'url',
+      streamUrl: trimmed,
+      mimeType: fileName.toLowerCase().endsWith('.webm') ? 'video/webm' : 'video/mp4',
+      videoWidth: width || undefined,
+      videoHeight: height || undefined,
+    },
+    objectUrl: trimmed,
+    compatibility: hasVideoTrack ? 'good' : 'warning',
+    compatibilityNote: hasVideoTrack
+      ? 'Cloud stream loaded and ready! Verify picture & audio below.'
+      : 'Stream loaded, but no video track was detected (check that the file is H.264/AAC MP4).',
+  };
 }

@@ -36,10 +36,24 @@ export const roomCodeSchema = z
 
 export const movieMetadataSchema = z.object({
   name: z.string().min(1).max(500),
-  size: z.number().int().positive().max(100 * 1024 * 1024 * 1024),
+  size: z.number().int().nonnegative().max(100 * 1024 * 1024 * 1024),
   duration: z.number().finite().positive().max(24 * 3600),
   sha256: z.string().regex(/^[a-f0-9]{64}$/i, 'Invalid SHA-256 fingerprint'),
-  hashMode: z.enum(['full', 'sampled']),
+  hashMode: z.enum(['full', 'sampled', 'url']),
+  sourceType: z.enum(['local', 'url']).default('local'),
+  streamUrl: z
+    .string()
+    .url()
+    .max(2048)
+    .refine((u) => {
+      try {
+        const protocol = new URL(u).protocol;
+        return protocol === 'https:' || protocol === 'http:';
+      } catch {
+        return false;
+      }
+    }, 'Stream URL must use https:// or http://')
+    .optional(),
   mimeType: z.string().max(120).default('video/mp4'),
   videoWidth: z.number().int().nonnegative().max(16384).optional(),
   videoHeight: z.number().int().nonnegative().max(16384).optional(),
@@ -61,6 +75,36 @@ export function compareMovies(
   b: MovieMetadata | null,
 ): MovieComparisonResult | null {
   if (!a || !b) return null;
+
+  // Both using a Cloud URL stream (e.g., Cloudflare R2)
+  if (a.sourceType === 'url' && b.sourceType === 'url') {
+    const urlMatches =
+      Boolean(a.streamUrl && b.streamUrl) &&
+      a.streamUrl!.trim() === b.streamUrl!.trim();
+    const durationMatches = Math.abs(a.duration - b.duration) <= 1.0;
+    return {
+      matches: urlMatches && durationMatches,
+      nameMatches: a.name === b.name,
+      sizeMatches: true,
+      durationMatches,
+      hashMatches: urlMatches,
+      hashModeMatches: true,
+    };
+  }
+
+  // Mismatched source types (one local, one cloud URL)
+  if (a.sourceType !== b.sourceType) {
+    return {
+      matches: false,
+      nameMatches: a.name === b.name,
+      sizeMatches: false,
+      durationMatches: Math.abs(a.duration - b.duration) <= 0.5,
+      hashMatches: false,
+      hashModeMatches: false,
+    };
+  }
+
+  // Both using local files
   const nameMatches = a.name === b.name;
   const sizeMatches = a.size === b.size;
   const durationMatches = Math.abs(a.duration - b.duration) <= 0.5;

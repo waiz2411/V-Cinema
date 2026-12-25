@@ -39,10 +39,10 @@ export function RoomView({ roomCode, urlInviteToken, onExitHome }: RoomViewProps
   const quickMessageTimerRef = useRef<number | null>(null);
   const selectedMovieUrlRef = useRef<string | null>(null);
 
-  // Clean up object URL on unmount
+  // Clean up object URL on unmount (only for local blob: URLs)
   useEffect(() => {
     return () => {
-      if (selectedMovieUrlRef.current) {
+      if (selectedMovieUrlRef.current?.startsWith('blob:')) {
         URL.revokeObjectURL(selectedMovieUrlRef.current);
       }
       if (quickMessageTimerRef.current) {
@@ -168,7 +168,7 @@ export function RoomView({ roomCode, urlInviteToken, onExitHome }: RoomViewProps
 
   const handleMovieSelected = useCallback(
     (result: MovieInspectionResult) => {
-      if (selectedMovieUrlRef.current) {
+      if (selectedMovieUrlRef.current?.startsWith('blob:')) {
         URL.revokeObjectURL(selectedMovieUrlRef.current);
       }
       selectedMovieUrlRef.current = result.objectUrl;
@@ -179,10 +179,10 @@ export function RoomView({ roomCode, urlInviteToken, onExitHome }: RoomViewProps
   );
 
   const handleClearMovie = useCallback(() => {
-    if (selectedMovieUrlRef.current) {
+    if (selectedMovieUrlRef.current?.startsWith('blob:')) {
       URL.revokeObjectURL(selectedMovieUrlRef.current);
-      selectedMovieUrlRef.current = null;
     }
+    selectedMovieUrlRef.current = null;
     setSelectedMovie(null);
     setInTheater(false);
     socket.emitMovieSelect(null);
