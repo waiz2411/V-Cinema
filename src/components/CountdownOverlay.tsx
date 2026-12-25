@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Heart } from 'lucide-react';
 
 interface CountdownOverlayProps {
   countdownStartAt: number;
@@ -65,18 +64,16 @@ export function CountdownOverlay({ countdownStartAt, getServerNow, onFinished }:
 
       <div className="relative z-10 flex flex-col items-center px-6 text-center">
         <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs uppercase tracking-[0.22em] text-[#A1A1AA]">
-          <span>Waiz</span>
-          <Heart className="h-3 w-3 fill-[#EC4899] text-[#EC4899]" />
-          <span>Amsa</span>
+          <span>Waiz &amp; Amsa</span>
         </div>
 
         {phase === 'intro' && (
           <div key="intro" className="animate-countdown-pop flex flex-col items-center">
             <p className="font-serif text-4xl text-white sm:text-6xl">
-              Tonight, it&apos;s movie time.
+              Starting playback
             </p>
             <p className="mt-4 text-sm text-[#A1A1AA]">
-              Synchronizing both screens...
+              Syncing both screens...
             </p>
           </div>
         )}
@@ -92,9 +89,8 @@ export function CountdownOverlay({ countdownStartAt, getServerNow, onFinished }:
         {phase === 'together' && (
           <div key="together" className="animate-countdown-pop flex flex-col items-center">
             <span className="cinema-gradient-text font-serif text-5xl leading-tight sm:text-7xl">
-              TOGETHER!
+              PLAY
             </span>
-            <Heart className="mt-4 h-12 w-12 fill-[#EC4899] text-[#EC4899] drop-shadow-[0_0_24px_rgba(236,72,153,0.75)]" />
           </div>
         )}
 

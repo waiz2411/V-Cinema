@@ -192,7 +192,7 @@ export function RoomView({ roomCode, urlInviteToken, onExitHome }: RoomViewProps
     return (
       <div className="cinema-ambient-bg flex min-h-screen flex-col items-center justify-center px-6 text-center">
         <Loader2 className="h-8 w-8 animate-spin text-[#A78BFA]" />
-        <p className="mt-4 text-sm text-white/85">Opening your private cinema room...</p>
+        <p className="mt-4 text-sm text-white/85">Opening room...</p>
       </div>
     );
   }
@@ -212,7 +212,7 @@ export function RoomView({ roomCode, urlInviteToken, onExitHome }: RoomViewProps
             className="cinema-btn-primary mt-6 inline-flex cursor-pointer items-center gap-2 rounded-full px-6 py-2.5 text-sm font-semibold text-white"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Back to Our Little Cinema</span>
+            <span>Back to Home</span>
           </button>
         </div>
       </div>

@@ -81,7 +81,7 @@ export function RoomSidebar({
       syncColor = 'text-[#DDD6FE] border-[#A78BFA]/30 bg-[#A78BFA]/10';
       dotColor = 'bg-[#A78BFA]';
     } else {
-      syncText = 'Together and in sync.';
+      syncText = 'In sync';
       syncColor = 'text-emerald-200 border-emerald-500/25 bg-emerald-500/10';
       dotColor = 'bg-emerald-400';
     }
@@ -231,7 +231,7 @@ export function RoomSidebar({
               className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#A78BFA]/30 bg-[#A78BFA]/10 px-3.5 py-2.5 text-xs font-medium text-[#DDD6FE] transition-colors hover:bg-[#A78BFA]/20 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Replay 3… 2… 1… Together</span>
+              <span>Replay countdown</span>
             </button>
             <button
               type="button"

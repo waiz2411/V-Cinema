@@ -1,5 +1,3 @@
-import { Heart } from 'lucide-react';
-
 interface BrandMarkProps {
   compact?: boolean;
 }
@@ -20,11 +18,11 @@ export function BrandMark({ compact = false }: BrandMarkProps) {
         <span
           className={`font-semibold tracking-tight text-white ${compact ? 'text-sm' : 'text-base'}`}
         >
-          Our Little Cinema
+          W&amp;A Watch Party
         </span>
         {!compact && (
-          <span className="mt-1 inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.2em] text-[#A1A1AA]">
-            Waiz <Heart className="h-2.5 w-2.5 fill-[#EC4899] text-[#EC4899]" /> Amsa
+          <span className="mt-1 text-[11px] uppercase tracking-[0.2em] text-[#A1A1AA]">
+            Waiz &amp; Amsa
           </span>
         )}
       </div>

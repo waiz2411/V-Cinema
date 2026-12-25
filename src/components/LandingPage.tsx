@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Film, Heart, Link2, Lock, Plus, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Film, Link2, Lock, Plus, X } from 'lucide-react';
 import { createRoom } from '../lib/api';
 import { parseInviteInput } from '../lib/format';
 import { saveRoomSession } from '../lib/storage';
@@ -73,21 +73,16 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
 
       {/* Main Hero */}
       <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 pb-16 pt-6 text-center">
-        <div className="animate-slide-in-fade inline-flex items-center gap-2 rounded-full border border-[#A78BFA]/30 bg-[#A78BFA]/10 px-4 py-1.5 text-xs font-medium tracking-wide text-[#DDD6FE]">
-          <Sparkles className="h-3.5 w-3.5 text-[#EC4899]" />
-          <span>W&amp;A presents</span>
+        <div className="animate-slide-in-fade inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs font-medium tracking-wide text-[#A1A1AA]">
+          <span>Private Watch Room</span>
         </div>
 
         <h1 className="animate-slide-in-fade mt-6 font-serif text-5xl leading-[1.04] tracking-tight sm:text-7xl md:text-[5.25rem]">
-          <span className="cinema-gradient-text">Our Little Cinema</span>
+          <span className="cinema-gradient-text">W&amp;A Watch Party</span>
         </h1>
 
-        <p className="animate-slide-in-fade mt-5 text-lg font-medium text-white/90 sm:text-xl">
-          Two screens. One movie. Together.
-        </p>
-
-        <p className="animate-slide-in-fade mt-2 max-w-lg text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-          Distance doesn&apos;t have to mean watching alone. Your own little cinema, wherever you are.
+        <p className="animate-slide-in-fade mt-4 max-w-lg text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
+          Synchronized movie playback for two. Create a room or join with an invite link.
         </p>
 
         {/* Decorative movie night visual */}
@@ -108,12 +103,11 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
               onClick={() => setEntered(true)}
               className="cinema-btn-primary inline-flex cursor-pointer items-center gap-2.5 rounded-full px-8 py-3.5 text-sm font-semibold text-white sm:text-base"
             >
-              <span>Enter Our Cinema</span>
+              <span>Get Started</span>
               <ArrowRight className="h-4 w-4" />
             </button>
-            <p className="inline-flex items-center gap-1.5 text-xs text-[#A1A1AA]">
-              <span>Private movie nights for Waiz &amp; Amsa</span>
-              <Heart className="h-3 w-3 fill-[#EC4899] text-[#EC4899]" />
+            <p className="text-xs text-[#A1A1AA]">
+              Private rooms for Waiz &amp; Amsa
             </p>
           </div>
         ) : (
@@ -129,10 +123,10 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
                 <Plus className="h-5 w-5" />
               </div>
               <h2 className="mt-4 text-base font-semibold text-white">
-                {creating ? 'Opening room...' : 'Create a Movie Room'}
+                {creating ? 'Creating room...' : 'Create Room'}
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
-                Start a private room as <span className="text-white/90">Waiz (Host)</span> and get a secure invitation link for Amsa.
+                Start a private room as <span className="text-white/90">Waiz (Host)</span> and copy the invite link.
               </p>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#A78BFA]">
                 Create room <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -151,9 +145,9 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#EC4899]/25 to-[#A78BFA]/25 text-[#FBCFE8] transition-transform group-hover:scale-105">
                 <Link2 className="h-5 w-5" />
               </div>
-              <h2 className="mt-4 text-base font-semibold text-white">Join a Movie Room</h2>
+              <h2 className="mt-4 text-base font-semibold text-white">Join Room</h2>
               <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
-                Join as <span className="text-white/90">Amsa (Guest)</span> using the invitation link Waiz shared with you.
+                Join as <span className="text-white/90">Amsa (Guest)</span> using an invite link.
               </p>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#EC4899]">
                 Paste invite link <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -167,18 +161,18 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
           {[
             {
               icon: Lock,
-              title: 'Private & local',
-              desc: 'Movie files never leave your laptop. Only SHA-256 fingerprints are checked.',
+              title: 'Private rooms',
+              desc: 'Token-protected links capped at two participants.',
             },
             {
               icon: Film,
-              title: '3… 2… 1… Together',
-              desc: 'Server-synced countdown launches both screens on the same moment.',
+              title: 'Synced playback',
+              desc: 'Play, pause, seek, and speed stay aligned automatically.',
             },
             {
-              icon: Heart,
-              title: 'Made for two',
-              desc: 'Auto drift correction, reactions, and quick notes just for W&A.',
+              icon: Link2,
+              title: 'Cloud or local',
+              desc: 'Stream from a direct MP4 URL or match local files via SHA-256.',
             },
           ].map(({ icon: Icon, title, desc }) => (
             <div
@@ -195,7 +189,7 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
 
       {/* Footer */}
       <footer className="relative z-10 border-t border-white/[0.05] px-6 py-4 text-center text-[11px] text-[#A1A1AA]/80">
-        Our Little Cinema &middot; W&amp;A Private Watch Party
+        W&amp;A Watch Party
       </footer>
 
       {/* Join Room Modal */}

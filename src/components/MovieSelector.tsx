@@ -446,20 +446,20 @@ export function MovieSelector({
             </>
           ) : me.ready && partner.ready ? (
             <>
-              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-white">
-                Tonight, it&apos;s movie time. <Heart className="h-4 w-4 fill-[#EC4899] text-[#EC4899]" />
+              <p className="text-sm font-semibold text-white">
+                Both ready
               </p>
-              <p className="mt-0.5 text-xs text-[#A1A1AA]">Starting synchronized countdown...</p>
+              <p className="mt-0.5 text-xs text-[#A1A1AA]">Starting countdown...</p>
             </>
           ) : (
             <>
               <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300">
-                <CheckCircle2 className="h-4 w-4" /> Same movie verified!
+                <CheckCircle2 className="h-4 w-4" /> Same movie verified
               </p>
               <p className="mt-0.5 text-xs text-[#A1A1AA]">
                 {me.ready
                   ? `Waiting for ${partnerName} to click Ready...`
-                  : `Click Ready when you're cozy and set to start.`}
+                  : `Click Ready when you're set to start.`}
               </p>
             </>
           )}
