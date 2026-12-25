@@ -9,10 +9,19 @@ import rateLimit from 'express-rate-limit';
 import { Server as SocketIOServer } from 'socket.io';
 import {
   joinRoomRequestSchema,
+  loginRequestSchema,
   roomCodeSchema,
   type CreateRoomResponse,
   type JoinRoomResponse,
+  type LoginResponse,
 } from '../shared/protocol.js';
+import {
+  authenticateCredentials,
+  createAuthToken,
+  requireAuth,
+  requireHost,
+  type AuthedRequest,
+} from './auth.js';
 import { config } from './config.js';
 import { logger } from './logger.js';
 import { RoomManager } from './roomManager.js';
@@ -111,8 +120,42 @@ app.get('/health', (_req: Request, res: Response) => {
   });
 });
 
-// Create a new private movie room (Waiz = host)
-app.post('/api/rooms', createRoomLimiter, (_req: Request, res: Response) => {
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many login attempts. Please wait a few minutes.' },
+});
+
+// Login endpoint
+app.post('/api/auth/login', loginLimiter, (req: Request, res: Response) => {
+  const parsed = loginRequestSchema.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid login details.' });
+    return;
+  }
+
+  const user = authenticateCredentials(parsed.data.email, parsed.data.password);
+  if (!user) {
+    res.status(401).json({ error: 'Incorrect email or password.' });
+    return;
+  }
+
+  const payload: LoginResponse = {
+    token: createAuthToken(user),
+    user,
+  };
+  res.status(200).json(payload);
+});
+
+// Verify current session token
+app.get('/api/auth/me', requireAuth, (req: AuthedRequest, res: Response) => {
+  res.status(200).json({ user: req.user });
+});
+
+// Create a new private movie room (Waiz = host only)
+app.post('/api/rooms', createRoomLimiter, requireHost, (_req: AuthedRequest, res: Response) => {
   const { room, hostToken } = roomManager.createRoom();
   const payload: CreateRoomResponse = {
     code: room.code,
@@ -126,8 +169,8 @@ app.post('/api/rooms', createRoomLimiter, (_req: Request, res: Response) => {
   res.status(201).json(payload);
 });
 
-// Join or reconnect to an existing private movie room
-app.post('/api/rooms/:code/join', apiLimiter, (req: Request, res: Response) => {
+// Join or reconnect to an existing private movie room (authenticated users only)
+app.post('/api/rooms/:code/join', apiLimiter, requireAuth, (req: AuthedRequest, res: Response) => {
   const codeParsed = roomCodeSchema.safeParse(req.params.code);
   if (!codeParsed.success) {
     res.status(400).json({ error: 'Please enter a valid 6-character room code.' });

@@ -1,3 +1,5 @@
+import crypto from 'node:crypto';
+
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 const LOG_LEVELS: Record<LogLevel, number> = {
@@ -37,4 +39,17 @@ export const config = {
   roomEmptyTimeoutMs: parsePositiveInt(process.env.ROOM_EMPTY_TIMEOUT_MINUTES, 30) * 60 * 1000,
   logLevel: parseLogLevel(process.env.LOG_LEVEL),
   logLevelRank: LOG_LEVELS[parseLogLevel(process.env.LOG_LEVEL)],
+  authSecret: process.env.AUTH_SECRET || crypto.randomBytes(32).toString('hex'),
+  accounts: {
+    host: {
+      email: (process.env.WAIZ_EMAIL ?? 'waiz@gmail.com').trim().toLowerCase(),
+      password: process.env.WAIZ_PASSWORD ?? 'waiz@2007',
+      name: 'Waiz',
+    },
+    guest: {
+      email: (process.env.AMSA_EMAIL ?? 'amsa@gmail.com').trim().toLowerCase(),
+      password: process.env.AMSA_PASSWORD ?? 'amsa123',
+      name: 'Amsa',
+    },
+  },
 };

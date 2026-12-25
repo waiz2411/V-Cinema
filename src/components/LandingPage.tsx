@@ -1,22 +1,26 @@
 import { useState } from 'react';
-import { ArrowRight, Film, Link2, Lock, Plus, X } from 'lucide-react';
+import { ArrowRight, Link2, LogOut, Plus, X } from 'lucide-react';
+import type { AuthUser } from '../../shared/protocol';
 import { createRoom } from '../lib/api';
 import { parseInviteInput } from '../lib/format';
 import { saveRoomSession } from '../lib/storage';
-import { BrandMark, MovieNightIllustration } from './BrandMark';
+import { BrandMark } from './BrandMark';
 
 interface LandingPageProps {
+  user: AuthUser;
   onEnterRoom: (code: string, inviteToken?: string) => void;
+  onSignOut: () => void;
   initialError?: string | null;
 }
 
-export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
-  const [entered, setEntered] = useState(false);
+export function LandingPage({ user, onEnterRoom, onSignOut, initialError }: LandingPageProps) {
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [joinInput, setJoinInput] = useState('');
   const [inviteTokenInput, setInviteTokenInput] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
+
+  const isHost = user.role === 'host';
 
   const handleCreateRoom = async () => {
     setError(null);
@@ -32,7 +36,7 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
       });
       onEnterRoom(created.code);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create a movie room right now.');
+      setError(err instanceof Error ? err.message : 'Unable to create a room right now.');
     } finally {
       setCreating(false);
     }
@@ -43,13 +47,13 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
     setError(null);
     const parsed = parseInviteInput(joinInput);
     if (!parsed) {
-      setError('Paste the full invitation link from Waiz, or enter the 6-character room code.');
+      setError('Paste the full invite link, or enter the 6-character room code.');
       return;
     }
 
     const token = parsed.inviteToken || inviteTokenInput.trim() || undefined;
     if (!token) {
-      setError('This private room requires the invitation link (or invite token) for security.');
+      setError('This private room requires the full invite link.');
       return;
     }
 
@@ -59,60 +63,50 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
 
   return (
     <div className="cinema-ambient-bg relative flex min-h-screen flex-col overflow-hidden">
-      {/* Subtle decorative border glow */}
-      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(167,139,250,0.08),transparent_55%)]" />
-
       {/* Top Navigation */}
       <header className="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
         <BrandMark />
-        <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-xs text-[#A1A1AA] sm:inline-flex">
-          <Lock className="h-3.5 w-3.5 text-[#A78BFA]" />
-          <span>Private room &middot; Zero uploads</span>
+        <div className="flex items-center gap-3">
+          <div className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-xs text-[#A1A1AA] sm:inline-flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span className="font-medium text-white">{user.name}</span>
+            <span>({isHost ? 'Host' : 'Guest'})</span>
+          </div>
+          <button
+            type="button"
+            onClick={onSignOut}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-white"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign out</span>
+          </button>
         </div>
       </header>
 
-      {/* Main Hero */}
-      <main className="relative z-10 mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-6 pb-16 pt-6 text-center">
-        <div className="animate-slide-in-fade inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-1.5 text-xs font-medium tracking-wide text-[#A1A1AA]">
-          <span>Private Watch Room</span>
-        </div>
-
-        <h1 className="animate-slide-in-fade mt-6 font-serif text-5xl leading-[1.04] tracking-tight sm:text-7xl md:text-[5.25rem]">
-          <span className="cinema-gradient-text">W&amp;A Watch Party</span>
+      {/* Main Content */}
+      <main className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 pb-20 pt-8 text-center">
+        <h1 className="animate-slide-in-fade font-serif text-4xl tracking-tight text-white sm:text-5xl">
+          Hi, {user.name}
         </h1>
-
-        <p className="animate-slide-in-fade mt-4 max-w-lg text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-          Synchronized movie playback for two. Create a room or join with an invite link.
+        <p className="animate-slide-in-fade mt-3 max-w-md text-sm text-[#A1A1AA]">
+          {isHost
+            ? 'Create a room and share the invite link with Amsa, or join an existing room.'
+            : 'Paste the invite link from Waiz to join the watch room.'}
         </p>
 
-        {/* Decorative movie night visual */}
-        <div className="my-8 w-full">
-          <MovieNightIllustration />
-        </div>
-
         {error && (
-          <div className="mb-5 max-w-md rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          <div className="mt-5 max-w-md rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
             {error}
           </div>
         )}
 
-        {!entered ? (
-          <div className="animate-slide-in-fade flex flex-col items-center gap-4">
-            <button
-              type="button"
-              onClick={() => setEntered(true)}
-              className="cinema-btn-primary inline-flex cursor-pointer items-center gap-2.5 rounded-full px-8 py-3.5 text-sm font-semibold text-white sm:text-base"
-            >
-              <span>Get Started</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            <p className="text-xs text-[#A1A1AA]">
-              Private rooms for Waiz &amp; Amsa
-            </p>
-          </div>
-        ) : (
-          <div className="animate-slide-in-fade grid w-full max-w-xl grid-cols-1 gap-4 sm:grid-cols-2">
-            {/* Create a Movie Room */}
+        <div
+          className={`animate-slide-in-fade mt-8 grid w-full gap-4 ${
+            isHost ? 'max-w-xl grid-cols-1 sm:grid-cols-2' : 'max-w-sm grid-cols-1'
+          }`}
+        >
+          {/* Only Waiz (Host) can create a room */}
+          {isHost && (
             <button
               type="button"
               disabled={creating}
@@ -126,71 +120,36 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
                 {creating ? 'Creating room...' : 'Create Room'}
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
-                Start a private room as <span className="text-white/90">Waiz (Host)</span> and copy the invite link.
+                Start a new private room and get the invite link.
               </p>
               <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#A78BFA]">
                 Create room <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
               </span>
             </button>
+          )}
 
-            {/* Join a Movie Room */}
-            <button
-              type="button"
-              onClick={() => {
-                setError(null);
-                setShowJoinModal(true);
-              }}
-              className="cinema-card group flex cursor-pointer flex-col items-start rounded-2xl p-6 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#EC4899]/50 hover:shadow-xl hover:shadow-pink-950/30"
-            >
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#EC4899]/25 to-[#A78BFA]/25 text-[#FBCFE8] transition-transform group-hover:scale-105">
-                <Link2 className="h-5 w-5" />
-              </div>
-              <h2 className="mt-4 text-base font-semibold text-white">Join Room</h2>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
-                Join as <span className="text-white/90">Amsa (Guest)</span> using an invite link.
-              </p>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#EC4899]">
-                Paste invite link <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-              </span>
-            </button>
-          </div>
-        )}
-
-        {/* Feature hints */}
-        <div className="mt-14 grid w-full max-w-2xl grid-cols-1 gap-3 text-left sm:grid-cols-3">
-          {[
-            {
-              icon: Lock,
-              title: 'Private rooms',
-              desc: 'Token-protected links capped at two participants.',
-            },
-            {
-              icon: Film,
-              title: 'Synced playback',
-              desc: 'Play, pause, seek, and speed stay aligned automatically.',
-            },
-            {
-              icon: Link2,
-              title: 'Cloud or local',
-              desc: 'Stream from a direct MP4 URL or match local files via SHA-256.',
-            },
-          ].map(({ icon: Icon, title, desc }) => (
-            <div
-              key={title}
-              className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4"
-            >
-              <Icon className="h-4 w-4 text-[#A78BFA]" />
-              <h3 className="mt-2.5 text-xs font-semibold text-white/90">{title}</h3>
-              <p className="mt-1 text-[11px] leading-relaxed text-[#A1A1AA]">{desc}</p>
+          {/* Join Room (available to both Waiz and Amsa) */}
+          <button
+            type="button"
+            onClick={() => {
+              setError(null);
+              setShowJoinModal(true);
+            }}
+            className="cinema-card group flex cursor-pointer flex-col items-start rounded-2xl p-6 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#EC4899]/50 hover:shadow-xl hover:shadow-pink-950/30"
+          >
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#EC4899]/25 to-[#A78BFA]/25 text-[#FBCFE8] transition-transform group-hover:scale-105">
+              <Link2 className="h-5 w-5" />
             </div>
-          ))}
+            <h2 className="mt-4 text-base font-semibold text-white">Join Room</h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
+              Paste an invite link to enter the room.
+            </p>
+            <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#EC4899]">
+              Paste invite link <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+            </span>
+          </button>
         </div>
       </main>
-
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-white/[0.05] px-6 py-4 text-center text-[11px] text-[#A1A1AA]/80">
-        W&amp;A Watch Party
-      </footer>
 
       {/* Join Room Modal */}
       {showJoinModal && (
@@ -198,7 +157,7 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
-          aria-label="Join a Movie Room"
+          aria-label="Join Room"
         >
           <div className="cinema-card animate-slide-in-fade relative w-full max-w-md rounded-3xl p-6 shadow-2xl">
             <button
@@ -210,15 +169,15 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
               <X className="h-4 w-4" />
             </button>
 
-            <h2 className="text-lg font-semibold text-white">Join a Movie Room</h2>
+            <h2 className="text-lg font-semibold text-white">Join Room</h2>
             <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
-              Paste the invitation link Waiz sent you. Both the room code and private access token will be filled automatically.
+              Paste the invite link to open the room automatically.
             </p>
 
             <form onSubmit={handleJoinSubmit} className="mt-5 space-y-4">
               <div>
                 <label htmlFor="invite-input" className="mb-1.5 block text-xs font-medium text-white/85">
-                  Invitation link or room code
+                  Invite link
                 </label>
                 <input
                   id="invite-input"
@@ -234,7 +193,7 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
               {joinInput.trim().length === 6 && !joinInput.includes('/') && (
                 <div>
                   <label htmlFor="token-input" className="mb-1.5 block text-xs font-medium text-white/85">
-                    Private invite token
+                    Invite token
                   </label>
                   <input
                     id="token-input"
@@ -257,7 +216,7 @@ export function LandingPage({ onEnterRoom, initialError }: LandingPageProps) {
                 type="submit"
                 className="cinema-btn-primary w-full cursor-pointer rounded-xl py-2.5 text-sm font-semibold text-white"
               >
-                Join as Amsa
+                Join Room
               </button>
             </form>
           </div>

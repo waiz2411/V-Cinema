@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import type { AuthUser } from '../shared/protocol';
+import { fetchMe } from './lib/api';
+import { clearAuthSession, loadAuthSession } from './lib/storage';
 import { LandingPage } from './components/LandingPage';
+import { LoginPage } from './components/LoginPage';
 import { RoomView } from './components/RoomView';
 
 interface RouteState {
@@ -25,7 +30,34 @@ function parseLocation(): RouteState {
 
 export function App() {
   const [route, setRoute] = useState<RouteState>(() => parseLocation());
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
   const [landingError, setLandingError] = useState<string | null>(null);
+
+  // Verify existing auth session on startup
+  useEffect(() => {
+    let cancelled = false;
+    const verify = async () => {
+      const stored = loadAuthSession();
+      if (!stored) {
+        if (!cancelled) setCheckingAuth(false);
+        return;
+      }
+      try {
+        const verifiedUser = await fetchMe(stored.token);
+        if (!cancelled) setUser(verifiedUser);
+      } catch {
+        clearAuthSession();
+        if (!cancelled) setUser(null);
+      } finally {
+        if (!cancelled) setCheckingAuth(false);
+      }
+    };
+    void verify();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const onPopState = () => setRoute(parseLocation());
@@ -47,6 +79,31 @@ export function App() {
     setRoute({ view: 'landing' });
   }, []);
 
+  const handleSignOut = useCallback(() => {
+    clearAuthSession();
+    setUser(null);
+    setLandingError(null);
+    window.history.pushState({}, '', '/');
+    setRoute({ view: 'landing' });
+  }, []);
+
+  if (checkingAuth) {
+    return (
+      <div className="cinema-ambient-bg flex min-h-screen items-center justify-center">
+        <Loader2 className="h-7 w-7 animate-spin text-[#A78BFA]" />
+      </div>
+    );
+  }
+
+  // Always show Login screen first if not signed in
+  if (!user) {
+    const notice =
+      route.view === 'room' && route.roomCode
+        ? `Sign in to join room ${route.roomCode}.`
+        : null;
+    return <LoginPage onSuccess={(u) => setUser(u)} notice={notice} />;
+  }
+
   if (route.view === 'room' && route.roomCode) {
     return (
       <RoomView
@@ -58,5 +115,12 @@ export function App() {
     );
   }
 
-  return <LandingPage onEnterRoom={enterRoom} initialError={landingError} />;
+  return (
+    <LandingPage
+      user={user}
+      onEnterRoom={enterRoom}
+      onSignOut={handleSignOut}
+      initialError={landingError}
+    />
+  );
 }

@@ -184,6 +184,23 @@ export interface JoinRoomResponse {
   expiresAt: number;
 }
 
+// Auth schemas & responses
+export const loginRequestSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Please enter a valid email address'),
+  password: z.string().min(1, 'Please enter your password').max(128),
+});
+
+export interface AuthUser {
+  email: string;
+  role: Role;
+  name: string;
+}
+
+export interface LoginResponse {
+  token: string;
+  user: AuthUser;
+}
+
 // Socket.IO event schemas
 export const socketAuthSchema = z.object({
   roomCode: roomCodeSchema,

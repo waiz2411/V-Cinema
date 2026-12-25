@@ -1,4 +1,9 @@
-import type { Role } from '../../shared/protocol';
+import type { AuthUser, Role } from '../../shared/protocol';
+
+export interface StoredAuthSession {
+  token: string;
+  user: AuthUser;
+}
 
 export interface StoredRoomSession {
   code: string;
@@ -8,7 +13,44 @@ export interface StoredRoomSession {
   inviteToken?: string;
 }
 
+const AUTH_KEY = 'olc_auth_session';
 const KEY_PREFIX = 'olc_room_session_';
+
+export function saveAuthSession(session: StoredAuthSession): void {
+  try {
+    sessionStorage.setItem(AUTH_KEY, JSON.stringify(session));
+  } catch {
+    // Storage unavailable
+  }
+}
+
+export function loadAuthSession(): StoredAuthSession | null {
+  try {
+    const raw = sessionStorage.getItem(AUTH_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<StoredAuthSession>;
+    if (
+      typeof parsed.token === 'string' &&
+      parsed.user &&
+      typeof parsed.user.email === 'string' &&
+      (parsed.user.role === 'host' || parsed.user.role === 'guest') &&
+      typeof parsed.user.name === 'string'
+    ) {
+      return { token: parsed.token, user: parsed.user };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearAuthSession(): void {
+  try {
+    sessionStorage.removeItem(AUTH_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export function saveRoomSession(session: StoredRoomSession): void {
   try {
