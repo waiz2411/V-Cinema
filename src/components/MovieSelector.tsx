@@ -192,6 +192,36 @@ export function MovieSelector({
             )}
             <span>{selectedMovie.compatibilityNote}</span>
           </div>
+
+          {/* Local Video Preview */}
+          <div className="mt-4 overflow-hidden rounded-2xl border border-white/10 bg-black">
+            <video
+              src={selectedMovie.objectUrl}
+              controls
+              playsInline
+              preload="metadata"
+              className="aspect-video w-full object-contain"
+            />
+          </div>
+          <p className="mt-2.5 text-center text-[11px] text-[#A1A1AA]">
+            Movies stay private on each device and are never uploaded. Make sure{' '}
+            <span className="font-medium text-white">{partnerName}</span> selects the same file locally to start together.
+          </p>
+        </div>
+      )}
+
+      {/* Partner movie prompt when partner chose a file and you haven't yet */}
+      {!me.movie && partner?.movie && (
+        <div className="rounded-2xl border border-[#A78BFA]/30 bg-[#A78BFA]/10 p-4">
+          <p className="text-xs font-semibold text-[#DDD6FE]">
+            {partnerName} already selected tonight&apos;s movie:
+          </p>
+          <p className="mt-1 break-all text-sm font-medium text-white">
+            {partner.movie.name}
+          </p>
+          <p className="mt-1 text-xs text-[#A1A1AA]">
+            {formatBytes(partner.movie.size)} &middot; {formatTime(partner.movie.duration)} &mdash; Choose the same file on your device above to verify &amp; watch together.
+          </p>
         </div>
       )}
 

@@ -12,7 +12,10 @@ const KEY_PREFIX = 'olc_room_session_';
 
 export function saveRoomSession(session: StoredRoomSession): void {
   try {
-    localStorage.setItem(`${KEY_PREFIX}${session.code.toUpperCase()}`, JSON.stringify(session));
+    // Use sessionStorage so each browser tab keeps its own seat (e.g. testing
+    // Waiz in tab 1 and Amsa via the invite link in tab 2) while still
+    // preserving the session across page refreshes.
+    sessionStorage.setItem(`${KEY_PREFIX}${session.code.toUpperCase()}`, JSON.stringify(session));
   } catch {
     // Storage unavailable (private mode, quota, etc.)
   }
@@ -20,7 +23,7 @@ export function saveRoomSession(session: StoredRoomSession): void {
 
 export function loadRoomSession(code: string): StoredRoomSession | null {
   try {
-    const raw = localStorage.getItem(`${KEY_PREFIX}${code.toUpperCase()}`);
+    const raw = sessionStorage.getItem(`${KEY_PREFIX}${code.toUpperCase()}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredRoomSession>;
     if (
@@ -45,7 +48,7 @@ export function loadRoomSession(code: string): StoredRoomSession | null {
 
 export function clearRoomSession(code: string): void {
   try {
-    localStorage.removeItem(`${KEY_PREFIX}${code.toUpperCase()}`);
+    sessionStorage.removeItem(`${KEY_PREFIX}${code.toUpperCase()}`);
   } catch {
     // Ignore storage errors
   }
