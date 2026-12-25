@@ -38,7 +38,6 @@ interface RoomSidebarProps {
 export function RoomSidebar({
   roomState,
   myRole,
-  inviteUrl,
   syncStatus,
   driftMs,
   lastRttMs,
@@ -55,15 +54,13 @@ export function RoomSidebar({
   const guest = roomState.participants.guest;
   const bothConnected = host.connected && Boolean(guest?.connected);
 
-  const handleCopyInvite = async () => {
-    if (!inviteUrl) return;
+  const handleCopyCode = async () => {
     try {
-      await navigator.clipboard.writeText(inviteUrl);
+      await navigator.clipboard.writeText(roomState.code);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      // Fallback
-      window.prompt('Copy this invitation link for Amsa:', inviteUrl);
+      window.prompt('Copy this room code:', roomState.code);
     }
   };
 
@@ -151,37 +148,31 @@ export function RoomSidebar({
         </div>
       </div>
 
-      {/* Invite Link Card (Host only) */}
-      {myRole === 'host' && inviteUrl && (
-        <div className="cinema-card rounded-3xl p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-white">Invite Amsa</span>
-            {guest?.connected && (
-              <span className="text-[11px] text-emerald-300">Joined</span>
-            )}
-          </div>
-          <p className="mt-1 text-[11px] leading-relaxed text-[#A1A1AA]">
-            Send this private link to Amsa so she can join directly.
-          </p>
-          <div className="mt-3 flex items-center gap-2">
-            <input
-              type="text"
-              readOnly
-              value={inviteUrl}
-              onFocus={(e) => e.currentTarget.select()}
-              className="w-full min-w-0 rounded-xl border border-white/10 bg-[#09090F]/80 px-3 py-2 font-mono text-[11px] text-white/80 outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => void handleCopyInvite()}
-              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/20"
-            >
-              {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
-            </button>
-          </div>
+      {/* Room Code Card */}
+      <div className="cinema-card rounded-3xl p-5">
+        <div className="flex items-center justify-between">
+          <span className="text-xs font-semibold text-white">Room code</span>
+          {guest?.connected && (
+            <span className="text-[11px] text-emerald-300">Both here</span>
+          )}
         </div>
-      )}
+        <p className="mt-1 text-[11px] leading-relaxed text-[#A1A1AA]">
+          Share this 6-character code. Either of you can re-enter anytime.
+        </p>
+        <div className="mt-3 flex items-center gap-2">
+          <div className="w-full min-w-0 rounded-xl border border-white/10 bg-[#09090F]/80 px-3 py-2 text-center font-mono text-sm tracking-[0.25em] text-white">
+            {roomState.code}
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleCopyCode()}
+            className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-white/10 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-white/20"
+          >
+            {copied ? <Check className="h-3.5 w-3.5 text-emerald-300" /> : <Copy className="h-3.5 w-3.5" />}
+            <span>{copied ? 'Copied' : 'Copy'}</span>
+          </button>
+        </div>
+      </div>
 
       {/* Reactions Card */}
       <div className="cinema-card rounded-3xl p-5">

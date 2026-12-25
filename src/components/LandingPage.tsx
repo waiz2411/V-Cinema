@@ -16,7 +16,6 @@ interface LandingPageProps {
 export function LandingPage({ user, onEnterRoom, onSignOut, initialError }: LandingPageProps) {
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [joinInput, setJoinInput] = useState('');
-  const [inviteTokenInput, setInviteTokenInput] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(initialError ?? null);
 
@@ -45,20 +44,16 @@ export function LandingPage({ user, onEnterRoom, onSignOut, initialError }: Land
   const handleJoinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const parsed = parseInviteInput(joinInput);
-    if (!parsed) {
-      setError('Paste the full invite link, or enter the 6-character room code.');
-      return;
-    }
-
-    const token = parsed.inviteToken || inviteTokenInput.trim() || undefined;
-    if (!token) {
-      setError('This private room requires the full invite link.');
+    const cleaned = joinInput.trim().toUpperCase();
+    const parsed = parseInviteInput(cleaned);
+    const code = parsed?.code ?? (/^[A-Z0-9]{6}$/.test(cleaned) ? cleaned : null);
+    if (!code) {
+      setError('Enter the 6-character room code (e.g. AB12CD).');
       return;
     }
 
     setShowJoinModal(false);
-    onEnterRoom(parsed.code, token);
+    onEnterRoom(code);
   };
 
   return (
@@ -90,8 +85,8 @@ export function LandingPage({ user, onEnterRoom, onSignOut, initialError }: Land
         </h1>
         <p className="animate-slide-in-fade mt-3 max-w-md text-sm text-[#A1A1AA]">
           {isHost
-            ? 'Create a room and share the invite link with Amsa, or join an existing room.'
-            : 'Paste the invite link from Waiz to join the watch room.'}
+            ? 'Create a room and share the 6-character code with Amsa, or re-enter a room.'
+            : 'Enter the 6-character room code from Waiz to join.'}
         </p>
 
         {error && (
@@ -142,10 +137,10 @@ export function LandingPage({ user, onEnterRoom, onSignOut, initialError }: Land
             </div>
             <h2 className="mt-4 text-base font-semibold text-white">Join Room</h2>
             <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
-              Paste an invite link to enter the room.
+              Enter the 6-character room code to join or re-enter.
             </p>
             <span className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-[#EC4899]">
-              Paste invite link <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              Enter room code <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </span>
           </button>
         </div>
@@ -171,40 +166,25 @@ export function LandingPage({ user, onEnterRoom, onSignOut, initialError }: Land
 
             <h2 className="text-lg font-semibold text-white">Join Room</h2>
             <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
-              Paste the invite link to open the room automatically.
+              Enter the 6-character room code to join.
             </p>
 
             <form onSubmit={handleJoinSubmit} className="mt-5 space-y-4">
               <div>
                 <label htmlFor="invite-input" className="mb-1.5 block text-xs font-medium text-white/85">
-                  Invite link
+                  Room code
                 </label>
                 <input
                   id="invite-input"
                   type="text"
                   autoFocus
+                  maxLength={6}
                   value={joinInput}
-                  onChange={(e) => setJoinInput(e.target.value)}
-                  placeholder="https://.../room/AB12CD?t=..."
-                  className="w-full rounded-xl border border-white/10 bg-[#09090F]/80 px-3.5 py-2.5 text-sm text-white placeholder-[#A1A1AA]/50 outline-none transition-colors focus:border-[#EC4899]/60"
+                  onChange={(e) => setJoinInput(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
+                  placeholder="AB12CD"
+                  className="w-full rounded-xl border border-white/10 bg-[#09090F]/80 px-4 py-3 text-center font-mono text-lg tracking-[0.28em] text-white uppercase placeholder-[#A1A1AA]/40 outline-none transition-colors focus:border-[#EC4899]/60"
                 />
               </div>
-
-              {joinInput.trim().length === 6 && !joinInput.includes('/') && (
-                <div>
-                  <label htmlFor="token-input" className="mb-1.5 block text-xs font-medium text-white/85">
-                    Invite token
-                  </label>
-                  <input
-                    id="token-input"
-                    type="text"
-                    value={inviteTokenInput}
-                    onChange={(e) => setInviteTokenInput(e.target.value)}
-                    placeholder="Paste the token after ?t="
-                    className="w-full rounded-xl border border-white/10 bg-[#09090F]/80 px-3.5 py-2.5 text-sm text-white placeholder-[#A1A1AA]/50 outline-none transition-colors focus:border-[#EC4899]/60"
-                  />
-                </div>
-              )}
 
               {error && (
                 <p className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">

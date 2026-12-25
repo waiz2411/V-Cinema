@@ -169,7 +169,7 @@ app.post('/api/rooms', createRoomLimiter, requireHost, (_req: AuthedRequest, res
   res.status(201).json(payload);
 });
 
-// Join or reconnect to an existing private movie room (authenticated users only)
+// Join or re-enter an existing room using just its 6-character code
 app.post('/api/rooms/:code/join', apiLimiter, requireAuth, (req: AuthedRequest, res: Response) => {
   const codeParsed = roomCodeSchema.safeParse(req.params.code);
   if (!codeParsed.success) {
@@ -177,16 +177,14 @@ app.post('/api/rooms/:code/join', apiLimiter, requireAuth, (req: AuthedRequest, 
     return;
   }
 
+  // Validate optional body shape without requiring inviteToken
   const bodyParsed = joinRoomRequestSchema.safeParse(req.body ?? {});
   if (!bodyParsed.success) {
     res.status(400).json({ error: 'Invalid room join request.' });
     return;
   }
 
-  const result = roomManager.joinRoom(codeParsed.data, {
-    inviteToken: bodyParsed.data.inviteToken,
-    sessionToken: bodyParsed.data.sessionToken,
-  });
+  const result = roomManager.joinRoomByRole(codeParsed.data, req.user!.role);
 
   if (!result.ok) {
     res.status(result.status).json({ error: result.error });

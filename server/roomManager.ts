@@ -155,6 +155,53 @@ export class RoomManager {
     return room;
   }
 
+  joinRoomByRole(
+    code: string,
+    role: Role,
+  ): { ok: true; room: InternalRoom; role: Role; sessionToken: string; inviteToken?: string } | { ok: false; status: number; error: string } {
+    const room = this.getRoom(code);
+    if (!room) {
+      return { ok: false, status: 404, error: 'This room does not exist or has expired.' };
+    }
+
+    const now = Date.now();
+
+    if (role === 'host') {
+      this.touch(room, now);
+      return {
+        ok: true,
+        room,
+        role: 'host',
+        sessionToken: room.host.sessionToken,
+        inviteToken: room.inviteToken,
+      };
+    }
+
+    // Guest seat: create on first join, or reclaim on any subsequent join/re-entry
+    if (!room.guest) {
+      room.guest = {
+        role: 'guest',
+        name: PARTICIPANT_NAMES.guest,
+        sessionToken: generateToken(32),
+        socketId: null,
+        connected: false,
+        ready: false,
+        buffering: false,
+        movie: null,
+        lastSeenAt: now,
+      };
+      logger.info('Guest joined room by code', { roomCode: room.code });
+    }
+
+    this.touch(room, now);
+    return {
+      ok: true,
+      room,
+      role: 'guest',
+      sessionToken: room.guest.sessionToken,
+    };
+  }
+
   joinRoom(
     code: string,
     opts: { inviteToken?: string; sessionToken?: string },
