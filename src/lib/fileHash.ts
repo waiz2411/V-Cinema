@@ -69,16 +69,26 @@ function checkCodecSupport(file: File): {
   };
 }
 
-function readVideoMetadata(objectUrl: string): Promise<{ duration: number; width: number; height: number }> {
+function readVideoMetadata(
+  objectUrl: string,
+  timeoutMs = 15_000,
+): Promise<{ duration: number; width: number; height: number }> {
   return new Promise((resolve, reject) => {
     const video = document.createElement('video');
     video.preload = 'metadata';
     video.muted = true;
+    video.playsInline = true;
 
     const timeout = window.setTimeout(() => {
       cleanup();
-      reject(new Error('Could not read video metadata. This file format or codec may not be supported by your browser.'));
-    }, 15_000);
+      reject(
+        new Error(
+          timeoutMs > 15_000
+            ? 'Timed out loading video metadata from the stream URL. Check your connection and try again.'
+            : 'Could not read video metadata. This file format or codec may not be supported by your browser.',
+        ),
+      );
+    }, timeoutMs);
 
     const cleanup = () => {
       window.clearTimeout(timeout);
@@ -219,7 +229,7 @@ export async function inspectStreamUrl(rawUrl: string): Promise<MovieInspectionR
     throw new Error('Stream URL must start with https:// or http://.');
   }
 
-  const { duration, width, height } = await readVideoMetadata(trimmed);
+  const { duration, width, height } = await readVideoMetadata(trimmed, 60_000);
   const pathPart = decodeURIComponent(parsed.pathname.split('/').filter(Boolean).pop() ?? 'Cloud Movie');
   const fileName = pathPart.length > 0 ? pathPart : 'Cloud Movie';
 
